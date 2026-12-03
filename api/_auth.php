@@ -79,6 +79,36 @@ function json_error($message, $code = 500)
 }
 
 // ------------------------------------------------------------
+// REQUIRE LOGIN
+// ------------------------------------------------------------
+
+function require_login(): array
+{
+    // Check if the user has an active login session.
+    if (
+        !isset($_SESSION['user_id']) ||
+        !is_numeric($_SESSION['user_id'])
+    ) {
+        json_error('Please sign in first.', 401);
+    }
+
+    // Find the logged-in user in the database.
+    $user = run_query(
+        'SELECT id, full_name, email, role FROM users WHERE id = ?',
+        [(int) $_SESSION['user_id']]
+    )->fetch();
+
+    // If the account no longer exists, clear the session.
+    if (!$user) {
+        unset($_SESSION['user_id']);
+        json_error('User account not found. Please sign in again.', 401);
+    }
+
+    return $user;
+}
+
+
+// ------------------------------------------------------------
 // READ JSON REQUEST BODY
 // ------------------------------------------------------------
 
