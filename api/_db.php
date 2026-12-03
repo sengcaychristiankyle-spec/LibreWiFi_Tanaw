@@ -1,5 +1,4 @@
 <?php
-// HELPER FILE: never called directly by React or Postman.
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     http_response_code(404);
     exit;
@@ -22,14 +21,26 @@ function config(): array
 {
     static $config = null;
     if ($config === null) {
-        $file = __DIR__ . '/config.local.php';
-        if (!file_exists($file)) {
-            json_error('Server is not configured: copy api/config.local.example.php to api/config.local.php.', 500);
+        $envHost = getenv('DB_HOST') ?: ($_ENV['DB_HOST'] ?? null);
+        if ($envHost) {
+            $config = [
+                'db_host' => $envHost,
+                'db_name' => getenv('DB_NAME') ?: ($_ENV['DB_NAME'] ?? ''),
+                'db_user' => getenv('DB_USER') ?: ($_ENV['DB_USER'] ?? ''),
+                'db_pass' => getenv('DB_PASSWORD') ?: getenv('DB_PASS') ?: ($_ENV['DB_PASSWORD'] ?? ''),
+                'allowed_origins' => ['https://3c-sengcay-dev.aws-deployhost.online'],
+            ];
+        } else {
+            $file = __DIR__ . '/config.local.php';
+            if (!file_exists($file)) {
+                json_error('Server is not configured: copy api/config.local.example.php to api/config.local.php.', 500);
+            }
+            $config = require $file;
         }
-        $config = require $file;
     }
     return $config;
 }
+
 
 function db(): PDO
 {
@@ -62,28 +73,4 @@ function run_query(string $sql, array $params = []): PDOStatement
     }
     $stmt->execute();
     return $stmt;
-}
-
-function page_params(int $defaultLimit = 20): array
-{
-    $page = max(1, (int)($_GET['page'] ?? 1));
-    $limit = (int)($_GET['limit'] ?? $defaultLimit);
-    $limit = min(100, max(1, $limit));
-    return [$page, $limit, ($page - 1) * $limit];
-}
-
-function like_term(string $q): string
-{
-    return '%' . addcslashes(trim($q), '%_\\') . '%';
-}
-
-function paged_response(array $rows, int $total, int $page, int $limit): array
-{
-    return [
-        'data' => $rows,
-        'page' => $page,
-        'limit' => $limit,
-        'total' => $total,
-        'pages' => (int)ceil($total / $limit),
-    ];
 }
