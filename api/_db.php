@@ -36,9 +36,11 @@ function config(): array
                 ];
             } else {
                 $file = __DIR__ . '/config.local.php';
-                if (!file_exists($file)) {
-                    json_error('Server is not configured: copy api/config.local.example.php to api/config.local.php.', 500);
-                }
+              $configFile = __DIR__ . '/config.local.php';
+if (!file_exists($configFile)) {
+    $configFile = __DIR__ . '/config.sample.php';
+}
+$config = require $configFile;
                 $config = require $file;
             }
         }
