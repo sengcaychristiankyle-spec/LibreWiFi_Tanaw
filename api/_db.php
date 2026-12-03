@@ -7,13 +7,22 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
 
 date_default_timezone_set('Asia/Manila');
 
+function json_out($data, $code = 200) {
+    http_response_code($code);
+    header('Content-Type: application/json');
+    echo json_encode($data);
+    exit;
+}
+
+function json_error($message, $code = 500) {
+    json_out(['error' => $message], $code);
+}
+
 function config(): array
 {
     static $config = null;
     if ($config === null) {
-        $serverConfig = dirname(__DIR__) . '/../../config.php';
-        $localConfig = __DIR__ . '/Config.local.php';
-        $file = is_file($serverConfig) ? $serverConfig : $localConfig;
+        $file = __DIR__ . '/config.local.php';
         if (!file_exists($file)) {
             json_error('Server is not configured: copy api/config.local.example.php to api/config.local.php.', 500);
         }

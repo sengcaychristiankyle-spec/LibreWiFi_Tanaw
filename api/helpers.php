@@ -1,22 +1,21 @@
 <?php
-date_default_timezone_set('Asia/Manila');
-session_start();
-header('Content-Type: application/json');
+require_once __DIR__ . '/db.php';
 
-function respond($data, $code = 200) {
-  http_response_code($code);
-  echo json_encode($data);
-  exit;
+function check_hours($h) {
+  if (!is_numeric($h) || $h <= 0 || $h > 24)
+    json_out(['error' => 'Hours must be more than 0 and at most 24'], 422);
 }
-function requireLogin() {
-  if (empty($_SESSION['user'])) respond(['error' => 'Not logged in'], 401);
-  return $_SESSION['user'];
+
+function check_rate($r) {
+  if (!is_numeric($r) || $r <= 0)
+    json_out(['error' => 'Hourly rate must be more than 0'], 422);
 }
-function requireRole($role) {
-  $u = requireLogin();
-  if ($u['role'] !== $role) respond(['error' => 'Forbidden'], 403);
-  return $u;
-}
-function body() {
-  return json_decode(file_get_contents('php://input'), true) ?? [];
+
+// Returns the project only if it belongs to this freelancer, otherwise 404
+function own_project($id, $freelancerId) {
+  $st = db()->prepare('SELECT * FROM projects WHERE id = ? AND freelancer_id = ?');
+  $st->execute([$id, $freelancerId]);
+  $p = $st->fetch();
+  if (!$p) json_out(['error' => 'Project not found'], 404);
+  return $p;
 }
