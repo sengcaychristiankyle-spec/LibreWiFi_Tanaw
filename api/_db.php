@@ -21,26 +21,30 @@ function config(): array
 {
     static $config = null;
     if ($config === null) {
-        $envHost = getenv('DB_HOST') ?: ($_ENV['DB_HOST'] ?? null);
-        if ($envHost) {
-            $config = [
-                'db_host' => $envHost,
-                'db_name' => getenv('DB_NAME') ?: ($_ENV['DB_NAME'] ?? ''),
-                'db_user' => getenv('DB_USER') ?: ($_ENV['DB_USER'] ?? ''),
-                'db_pass' => getenv('DB_PASSWORD') ?: getenv('DB_PASS') ?: ($_ENV['DB_PASSWORD'] ?? ''),
-                'allowed_origins' => ['https://3c-sengcay-dev.aws-deployhost.online'],
-            ];
+        $serverConfig = dirname(__DIR__) . '/../../config.php';
+        if (is_file($serverConfig)) {
+            $config = require $serverConfig;
         } else {
-            $file = __DIR__ . '/config.local.php';
-            if (!file_exists($file)) {
-                json_error('Server is not configured: copy api/config.local.example.php to api/config.local.php.', 500);
+            $envHost = getenv('DB_HOST') ?: ($_ENV['DB_HOST'] ?? null);
+            if ($envHost) {
+                $config = [
+                    'db_host' => $envHost,
+                    'db_name' => getenv('DB_NAME') ?: ($_ENV['DB_NAME'] ?? ''),
+                    'db_user' => getenv('DB_USER') ?: ($_ENV['DB_USER'] ?? ''),
+                    'db_pass' => getenv('DB_PASSWORD') ?: getenv('DB_PASS') ?: ($_ENV['DB_PASSWORD'] ?? ''),
+                    'allowed_origins' => ['https://3c-sengcay-dev.aws-deployhost.online'],
+                ];
+            } else {
+                $file = __DIR__ . '/config.local.php';
+                if (!file_exists($file)) {
+                    json_error('Server is not configured: copy api/config.local.example.php to api/config.local.php.', 500);
+                }
+                $config = require $file;
             }
-            $config = require $file;
         }
     }
     return $config;
 }
-
 
 function db(): PDO
 {
@@ -62,15 +66,19 @@ function run_query(string $sql, array $params = []): PDOStatement
 {
     $stmt = db()->prepare($sql);
     foreach (array_values($params) as $i => $value) {
-        if (is_int($value)) {
-            $type = PDO::PARAM_INT;
-        } elseif ($value === null) {
-            $type = PDO::PARAM_NULL;
-        } else {
-            $type = PDO::PARAM_STR;
-        }
+        if (is_int($value)) $type = PDO::PARAM_INT;
+        elseif ($value === null) $type = PDO::PARAM_NULL;
+        else $type = PDO::PARAM_STR;
         $stmt->bindValue($i + 1, $value, $type);
     }
     $stmt->execute();
     return $stmt;
+}
+
+function method(): string {
+    return strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+}
+
+function today(): string {
+    return date('Y-m-d');
 }

@@ -1,7 +1,5 @@
 <?php
-// HELPER FILE: never called directly by React or Postman.
-// Every endpoint requires this file first. It handles JSON output, CORS,
-// the PHP session, and the role checks (this is where roles are enforced).
+// Shared request helpers; do not call this file directly.
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     http_response_code(404);
     exit;
@@ -12,29 +10,17 @@ require_once __DIR__ . '/_db.php';
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 
-function json_out($data, int $code = 200)
-{
-    http_response_code($code);
-    echo json_encode($data);
-    exit;
-}
-
-function json_error(string $message, int $code = 400, array $extra = [])
-{
-    json_out(array_merge(['error' => $message], $extra), $code);
-}
-
-// Any unexpected PHP/DB error becomes a clean 500 (details go to the server log only).
+// Keep unexpected database/runtime errors out of API responses.
 set_exception_handler(function (Throwable $e) {
     error_log('[LibreWiFi] ' . $e->getMessage());
     if (!headers_sent()) {
         http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
     }
     echo json_encode(['error' => 'Server error. Please try again.']);
     exit;
 });
 
-// Optional CORS for local dev when React runs on another port (see config 'allowed_origins').
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 if ($origin !== '' && in_array($origin, config()['allowed_origins'] ?? [], true)) {
     header('Access-Control-Allow-Origin: ' . $origin);
@@ -48,15 +34,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
     exit;
 }
 
-session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax']);
-session_start();
-
-function method(): string
-{
-    return $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if (session_status() === PHP_SESSION_NONE) {
+    session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax']);
+    session_start();
 }
 
-/** Reads the JSON body as an array ([] when empty). */
+/** Reads the JSON request body, returning an empty array when it is blank. */
 function read_json(): array
 {
     $raw = file_get_contents('php://input');
@@ -70,10 +53,7 @@ function read_json(): array
     return $data;
 }
 
-/**
- * Logged-in user, re-read from the database on every request so a deleted
- * user or a changed role takes effect immediately. Returns null if not logged in.
- */
+/** Re-reads the logged-in user so deleted accounts and role changes take effect. */
 function current_user(): ?array
 {
     $id = $_SESSION['user_id'] ?? null;
@@ -84,7 +64,7 @@ function current_user(): ?array
     return $user ?: null;
 }
 
-/** 401 if nobody is logged in. */
+/** Returns the logged-in user or responds with 401. */
 function require_login(): array
 {
     $user = current_user();
@@ -94,7 +74,7 @@ function require_login(): array
     return $user;
 }
 
-/** 401 if not logged in, 403 if the role is not allowed. Example: require_role('it_staff'). */
+/** Returns the logged-in user if its role is allowed, otherwise responds with 401/403. */
 function require_role(string ...$roles): array
 {
     $user = require_login();
@@ -104,7 +84,7 @@ function require_role(string ...$roles): array
     return $user;
 }
 
-/** Id from ?id= (positive int) or null. */
+/** Returns a positive ?id value, or null when it is not present. */
 function query_id(): ?int
 {
     if (!isset($_GET['id']) || $_GET['id'] === '') {
@@ -117,7 +97,7 @@ function query_id(): ?int
     return $id;
 }
 
-/** Validates an ENUM value against its allowed list. */
+/** Validates an enum value against its allowed list. */
 function check_enum($value, array $allowed, string $field): string
 {
     if (!is_string($value) || !in_array($value, $allowed, true)) {
@@ -126,7 +106,7 @@ function check_enum($value, array $allowed, string $field): string
     return $value;
 }
 
-/** Validates 'YYYY-MM-DD HH:MM:SS' and returns it, or 422. */
+/** Validates a YYYY-MM-DD HH:MM:SS value. */
 function check_datetime($value, string $field): string
 {
     $d = is_string($value) ? DateTime::createFromFormat('Y-m-d H:i:s', $value) : false;
@@ -136,7 +116,7 @@ function check_datetime($value, string $field): string
     return $value;
 }
 
-/** Validates a whole number in a range, or 422. */
+/** Validates a whole number within the supplied range. */
 function check_int($value, string $field, int $min = 0, int $max = 1440): int
 {
     if (is_string($value) && preg_match('/^-?\d+$/', $value)) {

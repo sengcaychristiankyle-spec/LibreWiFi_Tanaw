@@ -1,12 +1,12 @@
 <?php
-require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/_db.php';
 
-function check_hours($h) {
+function check_hours($h): void {
   if (!is_numeric($h) || $h <= 0 || $h > 24)
     json_out(['error' => 'Hours must be more than 0 and at most 24'], 422);
 }
 
-function check_rate($r) {
+function check_rate($r): void {
   if (!is_numeric($r) || $r <= 0)
     json_out(['error' => 'Hourly rate must be more than 0'], 422);
 }
