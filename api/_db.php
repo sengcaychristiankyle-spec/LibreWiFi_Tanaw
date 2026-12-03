@@ -7,21 +7,21 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
 
 date_default_timezone_set('Asia/Manila');
 
-/** Reads api/config.local.php (kept out of git, so no secrets in the code). */
 function config(): array
 {
     static $config = null;
     if ($config === null) {
-        $file = __DIR__ . '/config.local.php';
+        $serverConfig = dirname(__DIR__) . '/../../config.php';
+        $localConfig = __DIR__ . '/Config.local.php';
+        $file = is_file($serverConfig) ? $serverConfig : $localConfig;
         if (!file_exists($file)) {
-            json_error('Server is not configured: copy api/config.sample.php to api/config.local.php.', 500);
+            json_error('Server is not configured: copy api/config.local.example.php to api/config.local.php.', 500);
         }
         $config = require $file;
     }
     return $config;
 }
 
-/** One shared PDO connection. Exceptions on error, real prepared statements. */
 function db(): PDO
 {
     static $pdo = null;
@@ -29,16 +29,15 @@ function db(): PDO
         $c = config();
         $dsn = 'mysql:host=' . $c['db_host'] . ';dbname=' . $c['db_name'] . ';charset=utf8mb4';
         $pdo = new PDO($dsn, $c['db_user'], $c['db_pass'], [
-            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES   => false,
+            PDO::ATTR_EMULATE_PREPARES => false,
         ]);
         $pdo->exec("SET time_zone = '+08:00'");
     }
     return $pdo;
 }
 
-/** Prepare + execute with ? placeholders. Ints are bound as ints (needed for LIMIT/OFFSET). */
 function run_query(string $sql, array $params = []): PDOStatement
 {
     $stmt = db()->prepare($sql);
@@ -56,27 +55,24 @@ function run_query(string $sql, array $params = []): PDOStatement
     return $stmt;
 }
 
-/** ?page= and ?limit= (default 20, max 100). Returns [page, limit, offset]. */
 function page_params(int $defaultLimit = 20): array
 {
-    $page  = max(1, (int)($_GET['page'] ?? 1));
+    $page = max(1, (int)($_GET['page'] ?? 1));
     $limit = (int)($_GET['limit'] ?? $defaultLimit);
     $limit = min(100, max(1, $limit));
     return [$page, $limit, ($page - 1) * $limit];
 }
 
-/** Builds a safe LIKE pattern from a search word (escapes % and _). */
 function like_term(string $q): string
 {
     return '%' . addcslashes(trim($q), '%_\\') . '%';
 }
 
-/** Standard list response with pagination info. */
 function paged_response(array $rows, int $total, int $page, int $limit): array
 {
     return [
-        'data'  => $rows,
-        'page'  => $page,
+        'data' => $rows,
+        'page' => $page,
         'limit' => $limit,
         'total' => $total,
         'pages' => (int)ceil($total / $limit),

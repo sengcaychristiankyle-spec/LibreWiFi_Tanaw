@@ -26,4 +26,23 @@ Every person can get only one WiFi code per day. If they already used all their 
 - Residents can get only one code every day.
 - Residents can only see their own codes and time.
 - When the daily time is finished, they cannot connect again.
+
+## Run locally
+
+1. Start Apache and MySQL in XAMPP, then import `database.sql` with phpMyAdmin.
+2. Copy `api/config.local.example.php` to `api/config.local.php` and set the MySQL credentials. The example database name matches `database.sql`.
+3. From the repository root, run `npm --prefix frontend install` and `npm --prefix frontend run dev`.
+4. Open the Vite URL shown in the terminal (usually `http://localhost:5173`).
 ```
+
+## Final project checklist
+
+### 1️⃣ From API to Page
+
+### 2️⃣ Add, Edit, Delete
+
+### 3️⃣ Login, Roles, Logout
+
+### 4️⃣ Key Feature and Errors
+
+### 5️⃣ Build, Staging, Pull Request
