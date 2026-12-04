@@ -75,8 +75,8 @@ switch (method()) {
         $voucherId = check_int($in['voucher_id'] ?? null, 'voucher_id', 1, PHP_INT_MAX);
         $hotspotId = check_int($in['hotspot_id'] ?? null, 'hotspot_id', 1, PHP_INT_MAX);
         $requested = check_int($in['minutes_used'] ?? 0, 'minutes_used', 0, 1440);
-        $status    = check_enum($in['status'] ?? 'ended', SESSION_STATUSES, 'status');
-        $start     = check_datetime($in['start_time'] ?? now_str(), 'start_time');
+        $status    = check_enum(value_or($in, 'status', 'ended'), SESSION_STATUSES, 'status');
+        $start     = check_datetime(value_or($in, 'start_time', now_str()), 'start_time');
 
         // The checks and the insert run in ONE transaction, with the voucher row locked,
         // so two requests at the same moment cannot both squeeze past the limit.

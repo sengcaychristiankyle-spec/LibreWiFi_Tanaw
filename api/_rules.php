@@ -8,11 +8,6 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
 
 const DAILY_MINUTES = 60;   // each resident's daily allowance
 
-function today(): string
-{
-    return date('Y-m-d');
-}
-
 function now_str(): string
 {
     return date('Y-m-d H:i:s');
