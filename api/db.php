@@ -162,12 +162,11 @@ function config(): array
         return $config;
     }
 
-    // 1. config.php kept OUTSIDE the repository on the host.
-    //    The IT304 template looks two folders above the repository:  <repo>/../../config.php
-    //    The other paths are fallbacks so it also works if the host keeps it elsewhere.
+    // 1. config.php that the server creates for you (staging and production).
+    //    IT304 template rule: api/../../config.php  (two folders above api/).
+    //    Never commit your own config.php.
     $files = [
-        dirname(__DIR__, 3) . '/config.php',
-        dirname(__DIR__, 2) . '/config.php',
+        __DIR__ . '/../../config.php',
         dirname(__DIR__) . '/config.php',
     ];
 
@@ -211,8 +210,9 @@ function config(): array
         }
     }
 
-    error_log('[LibreWiFi Tanaw] No database configuration found (config.php, DB_* env vars or api/config.local.php).');
+        error_log('[LibreWiFi Tanaw] No database configuration found (config.php, DB_* env vars or api/config.local.php).');
     json_error('Server is not configured: database settings are missing.', 500);
+    exit;
 }
 
 // ------------------------------------------------------------
